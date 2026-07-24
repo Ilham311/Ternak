@@ -1,0 +1,50 @@
+[
+  {
+    "BRAND": "google",
+    "MANUFACTURER": "Google",
+    "MODEL": "Pixel 10a",
+    "DEVICE": "stallion",
+    "PRODUCT": "stallion",
+    "BOARD": "stallion",
+    "HARDWARE": "stallion",
+    "SDK_INT": "36",
+    "RELEASE": "17",
+    "ID": "CP2A.260705.006",
+    "INCREMENTAL": "15641320",
+    "SECURITY_PATCH": "2026-07-05",
+    "FINGERPRINT": "google/stallion/stallion:17/CP2A.260705.006/15641320:user/release-keys",
+    "RADIO": "T900-260705-260705-B-15641320"
+  },
+  {
+    "BRAND": "google",
+    "MANUFACTURER": "Google",
+    "MODEL": "Pixel 9 Pro",
+    "DEVICE": "caiman",
+    "PRODUCT": "caiman",
+    "BOARD": "caiman",
+    "HARDWARE": "caiman",
+    "SDK_INT": "35",
+    "RELEASE": "15",
+    "ID": "AP4A.250505.001",
+    "INCREMENTAL": "12345678",
+    "SECURITY_PATCH": "2025-05-05",
+    "FINGERPRINT": "google/caiman/caiman:15/AP4A.250505.001/12345678:user/release-keys",
+    "RADIO": "g5300h-240304-240328-B-12000000"
+  },
+  {
+    "BRAND": "samsung",
+    "MANUFACTURER": "samsung",
+    "MODEL": "SM-S938B",
+    "DEVICE": "pa3q",
+    "PRODUCT": "pa3qxxx",
+    "BOARD": "pa3q",
+    "HARDWARE": "exynos2400",
+    "SDK_INT": "35",
+    "RELEASE": "15",
+    "ID": "AP3A.240905.015.A2",
+    "INCREMENTAL": "S938BXXU1AXJ4",
+    "SECURITY_PATCH": "2025-01-01",
+    "FINGERPRINT": "samsung/pa3qxxx/pa3q:15/AP3A.240905.015.A2/S938BXXU1AXJ4:user/release-keys",
+    "RADIO": "S938BXXU1AXJ4"
+  }
+]

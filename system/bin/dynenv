@@ -1,0 +1,145 @@
+#!/system/bin/sh
+# dynenv — CLI for Dynamic Environment v5.3.1
+# Primary: `dynenv fresh` (one-click ternak) + `dynenv status`.
+# Everything else is advanced power-user territory, hidden dari default help.
+
+MODDIR=/data/adb/modules/dynamic_env_module
+if [ ! -d "$MODDIR" ]; then
+  echo "dynenv: module not installed at $MODDIR" >&2
+  exit 1
+fi
+export MODDIR
+
+. $MODDIR/common/utils.sh
+. $MODDIR/common/state.sh
+. $MODDIR/common/prop_safety.sh
+. $MODDIR/common/personas.sh
+. $MODDIR/common/value_resolver.sh
+. $MODDIR/common/android_id.sh
+. $MODDIR/common/apply.sh
+
+case "${1:-help}" in
+
+  # ============================================
+  # PRIMARY COMMANDS (yang dipakai sehari-hari)
+  # ============================================
+  fresh)
+    echo "== dynenv fresh — one-click ternak cycle =="
+    echo
+    fresh_cycle
+    RC=$?
+    echo
+    if [ $RC -eq 0 ]; then
+      brand=$(state_get brand)
+      model=$(state_get model)
+      fp=$(state_get fingerprint)
+      echo "NEW IDENTITY:"
+      echo "  brand       : $brand"
+      echo "  model       : $model"
+      echo "  fingerprint : $fp"
+      echo
+      echo "NEXT STEPS:"
+      echo "  1. adb reboot"
+      echo "  2. Buka target app (Shopee/Tokped/TikTok) SEKALI biar SSAID entry"
+      echo "     fresh dibikin Android."
+      echo "  3. pm clear <package>"
+      echo "  4. Buka lagi → register akun baru."
+    else
+      echo "FAIL fresh_cycle (exit $RC). Cek: dynenv log"
+      exit $RC
+    fi
+    ;;
+
+  status)
+    echo "== Dynamic Environment status =="
+    echo
+    echo "-- state.json --"
+    state_print
+    echo
+    echo "-- live props --"
+    for k in ro.product.model ro.product.brand ro.product.manufacturer \
+             ro.build.fingerprint ro.build.version.sdk ro.build.version.release \
+             ro.build.id ro.build.version.security_patch ro.serialno \
+             ro.boot.verifiedbootstate ro.boot.flash.locked ro.debuggable; do
+      v=$(getprop "$k")
+      printf '  %-40s = %s\n' "$k" "$v"
+    done
+    ;;
+
+  log)
+    tail -n 200 /data/adb/dyn_env/install.log
+    ;;
+
+  # ============================================
+  # ADVANCED COMMANDS (jarang dipakai)
+  # Masih jalan, tapi ke-hide dari default help.
+  # `dynenv help all` untuk lihat semua.
+  # ============================================
+  apply)
+    apply_all_from_boot && echo "applied."
+    ;;
+
+  regen)
+    regenerate_identity && echo "regenerated (persona baru, TANPA rotate SSAID). reboot untuk aktifkan."
+    ;;
+
+  ssaid)
+    if [ -n "$2" ]; then
+      rotate_ssaid_one "$2"
+    else
+      rotate_ssaid_all && echo "ssaid rotated (semua target apps di identifiers.conf)."
+    fi
+    ;;
+
+  show)
+    echo "== device_identity.conf =="
+    cat $MODDIR/config/device_identity.conf
+    echo
+    echo "== custom.conf =="
+    cat $MODDIR/config/custom.conf
+    ;;
+
+  rollback)
+    : > $MODDIR/config/device_identity.conf
+    rm -f /data/adb/dyn_env/state.json
+    echo "identity conf cleared. reboot dengan module OFF untuk balik ori."
+    ;;
+
+  # ============================================
+  # HELP
+  # ============================================
+  help|--help|-h)
+    cat <<EOF
+dynenv — Dynamic Environment v5.3.1 (one-click ternak)
+
+Command utama:
+  dynenv fresh      ⭐ One-click: persona baru + SSAID rotate + reboot prompt
+                       Ini yang dipakai tiap mau bikin akun baru.
+  dynenv status     Cek state saat ini + live props
+  dynenv log        Tail 200 baris terakhir install.log
+
+  dynenv help all   Tampilkan semua advanced sub-command
+EOF
+    if [ "$2" = "all" ]; then
+      cat <<EOF
+
+Advanced (untuk power user — hampir selalu kamu mau 'fresh' aja):
+  dynenv apply             Re-apply identity aktif tanpa ganti persona.
+                           Dipakai kalau prop keresetp balik ori (daemon crash).
+  dynenv regen             Pick persona baru saja (TANPA rotate SSAID).
+                           Kalau kamu mau ganti device tapi tetap akun sama.
+  dynenv ssaid             Rotate SSAID semua target apps saja (TANPA ganti persona).
+                           Kalau device sama tapi mau ganti akun 1 app.
+  dynenv ssaid <package>   Rotate SSAID satu app doang.
+  dynenv show              Print device_identity.conf + custom.conf.
+  dynenv rollback          Kosongkan conf → reboot dgn module OFF untuk balik ori.
+EOF
+    fi
+    ;;
+
+  *)
+    echo "dynenv: unknown command '$1'"
+    echo "run 'dynenv help' for usage"
+    exit 1
+    ;;
+esac

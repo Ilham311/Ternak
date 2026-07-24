@@ -1,0 +1,7 @@
+id=dynamic_env_module
+name=Dynamic Environment (One-Click Ternak)
+version=v5.3.1-oneclick
+versionCode=531
+author=diru768
+description=Auto-apply device identity spoof (build props + serial + SSAID) at install-time. Zero WebUI. Zygisk + resetprop + native cam2ext_hal. CLI: 'dynenv fresh' = 1-click ternak cycle (persona baru + SSAID rotate).
+updateJson=https://raw.githubusercontent.com/Ilham311/emulate/main/update.json
