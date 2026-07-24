@@ -3,7 +3,13 @@ name: build-v5.3.1-oneclick
 on:
   push:
     branches: [main]
+    tags: ['*']
+    
+    types: [published, created]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -13,9 +19,6 @@ jobs:
 
       - name: Refresh zygisk.hpp from upstream
         run: |
-          # Always pull the latest canonical Zygisk API v4 header from
-          # topjohnwu/zygisk-module-sample. Fall back to the committed copy
-          # if the network fetch fails (offline / rate limit).
           UPSTREAM="https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp"
           if curl -fSL --max-time 30 "$UPSTREAM" -o jni/zygisk.hpp.new; then
             mv jni/zygisk.hpp.new jni/zygisk.hpp
@@ -24,26 +27,22 @@ jobs:
             echo "::warning::upstream fetch failed — using committed jni/zygisk.hpp"
             rm -f jni/zygisk.hpp.new
           fi
-          echo "--- zygisk.hpp integrity check ---"
-          test -s jni/zygisk.hpp || { echo "::error::jni/zygisk.hpp is empty or missing"; exit 1; }
+          test -s jni/zygisk.hpp || { echo "::error::jni/zygisk.hpp missing"; exit 1; }
           for sym in "ZYGISK_API_VERSION" "REGISTER_ZYGISK_MODULE" "REGISTER_ZYGISK_COMPANION" \
                      "DLCLOSE_MODULE_LIBRARY" "connectCompanion" "entry_impl"; do
             grep -q "$sym" jni/zygisk.hpp || { echo "::error::zygisk.hpp missing symbol: $sym"; exit 1; }
           done
-          echo "sha256:  $(sha256sum jni/zygisk.hpp | cut -d' ' -f1)"
-          echo "lines:   $(wc -l < jni/zygisk.hpp)"
+          echo "sha256: $(sha256sum jni/zygisk.hpp | cut -d' ' -f1)"
 
       - name: Verify prebuilt/resetprop-rs is present
         run: |
           if [ ! -f prebuilt/resetprop-rs ]; then
             echo "::error::prebuilt/resetprop-rs is missing."
-            echo "Download the latest arm64 binary from"
-            echo "  https://github.com/nyabkun/resetprop-rs/releases"
-            echo "rename it to exactly 'resetprop-rs' and put it in prebuilt/."
+            echo "Download arm64 binary from https://github.com/nyabkun/resetprop-rs/releases"
+            echo "and place it as prebuilt/resetprop-rs (exact name)."
             exit 1
           fi
           chmod +x prebuilt/resetprop-rs
-          file prebuilt/resetprop-rs || true
 
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
@@ -52,17 +51,15 @@ jobs:
 
       - name: Build native (libcam2ext.so + envctl)
         run: |
-          mkdir -p build
-          cd build
+          mkdir -p build && cd build
           cmake -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
                 -DANDROID_ABI=arm64-v8a \
                 -DANDROID_PLATFORM=android-29 \
                 -DCMAKE_BUILD_TYPE=Release \
                 ../jni
           cmake --build . -- -j$(nproc)
-          ls -la
-          test -f libcam2ext.so || { echo "::error::libcam2ext.so was not produced"; exit 1; }
-          test -f envctl        || { echo "::error::envctl was not produced"; exit 1; }
+          test -f libcam2ext.so || { echo "::error::libcam2ext.so not produced"; exit 1; }
+          test -f envctl        || { echo "::error::envctl not produced"; exit 1; }
 
       - name: Assemble module zip
         run: |
@@ -71,23 +68,16 @@ jobs:
           rm -rf $STAGE
           mkdir -p $STAGE/zygisk $STAGE/prebuilt $STAGE/common $STAGE/config $STAGE/system/bin
 
-          # Root manifest + scripts
           cp module.prop update.json README.md $STAGE/
           cp customize.sh service.sh post-fs-data.sh uninstall.sh $STAGE/
-
-          # Modular tree
           cp -r common/* $STAGE/common/
           cp -r config/* $STAGE/config/
           cp    system/bin/dynenv $STAGE/system/bin/
 
-          # Prebuilt binaries
           cp prebuilt/resetprop-rs $STAGE/prebuilt/
-          cp build/envctl $STAGE/prebuilt/envctl
+          cp build/envctl          $STAGE/prebuilt/envctl
+          cp build/libcam2ext.so   $STAGE/zygisk/arm64-v8a.so
 
-          # Zygisk native
-          cp build/libcam2ext.so $STAGE/zygisk/arm64-v8a.so
-
-          # Permissions inside zip
           chmod 755 $STAGE/customize.sh $STAGE/service.sh $STAGE/post-fs-data.sh $STAGE/uninstall.sh
           chmod 755 $STAGE/system/bin/dynenv $STAGE/prebuilt/resetprop-rs $STAGE/prebuilt/envctl
           find $STAGE/common $STAGE/config -type f -exec chmod 644 {} \;
@@ -97,14 +87,15 @@ jobs:
           (cd $STAGE && zip -r ../$OUT . -x '*.DS_Store')
           ls -lh $OUT
 
-      - name: Upload artifact
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: env-v5.3.1-oneclick
           path: env-v5.3.1-oneclick.zip
-
-      - name: Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach zip to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: env-v5.3.1-oneclick.zip
+          fail_on_unmatched_files: true
+          
