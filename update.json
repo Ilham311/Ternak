@@ -1,6 +1,6 @@
 {
-  "version": "",
-  "versionCode": ,
-  "zipUrl": "https://github.com/Ilham311/Ternak/releases/latest/download/ternak_device_changer_.zip",
-  "changelog": "https://raw.githubusercontent.com/Ilham311/Ternak/main/CHANGELOG.md"
+  "version": "v5.3.0-oneclick",
+  "versionCode": 530,
+  "zipUrl": "https://github.com/Ilham311/emulate/releases/download/v5.3.0/env-v5.3.0-oneclick.zip",
+  "changelog": "https://raw.githubusercontent.com/Ilham311/emulate/main/CHANGELOG.md"
 }

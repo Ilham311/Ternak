@@ -138,4 +138,3 @@ Cek Play Integrity di **Play Integrity API Checker** (chiteroman) — harus
 ## License
 
 MIT.
-# Ternak
